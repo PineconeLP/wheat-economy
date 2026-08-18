@@ -85,3 +85,8 @@ If your server has WorldGuard, WheatEconomy registers the following WorldGuard r
 
 All contributions are welcome! Feel free to open an issue or pull request for
 anything you need.
+
+
+## thorough tests
+
+Documentation reference and guidelines for #3.
