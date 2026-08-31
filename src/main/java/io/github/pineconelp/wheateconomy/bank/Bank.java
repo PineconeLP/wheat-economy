@@ -393,6 +393,24 @@ public class Bank {
     });
   }
 
+  public void showTotalBalance(CommandSender sender) {
+    Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+      try {
+        long total = bankRepository.getTotalBalance();
+
+        Bukkit.getScheduler().runTask(plugin, () -> {
+          sender.sendMessage(Component.text("=== Bank Total ===", NamedTextColor.GOLD));
+          sender.sendMessage(Component.text("Total: ", NamedTextColor.GRAY)
+              .append(Component.text(String.format("%,d", total) + " wheat", NamedTextColor.WHITE)));
+        });
+      } catch (SQLException e) {
+        plugin.getLogger().log(Level.SEVERE, "Failed to read total bank balance", e);
+        Bukkit.getScheduler().runTask(plugin, () -> sender.sendMessage(
+            Component.text("Failed to load the bank total. Please try again later.", NamedTextColor.RED)));
+      }
+    });
+  }
+
   public void setPlayerBalance(CommandSender sender, String playerName, int amount) {
     UUID targetPlayerId = Bukkit.getOfflinePlayer(playerName).getUniqueId();
 

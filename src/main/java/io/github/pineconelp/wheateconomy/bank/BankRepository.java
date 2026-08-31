@@ -87,6 +87,47 @@ public class BankRepository {
     }
   }
 
+  public List<BankLedgerEntry> getHistoryByPlayerId(UUID playerId, int limit) throws SQLException {
+    try (Connection conn = dataSource.getConnection()) {
+      try (PreparedStatement stmt = conn.prepareStatement(
+          "SELECT type, balance_change, balance_after, target_player_id, created_at " +
+              "FROM bank_ledger WHERE player_id = ? " +
+              "ORDER BY created_at DESC, rowid DESC LIMIT ?")) {
+        stmt.setString(1, playerId.toString());
+        stmt.setInt(2, limit);
+
+        try (ResultSet rs = stmt.executeQuery()) {
+          List<BankLedgerEntry> entries = new ArrayList<>();
+
+          while (rs.next()) {
+            String targetPlayerId = rs.getString("target_player_id");
+
+            entries.add(new BankLedgerEntry(
+                LedgerEntryType.valueOf(rs.getString("type")),
+                rs.getInt("balance_change"),
+                rs.getInt("balance_after"),
+                targetPlayerId == null ? null : UUID.fromString(targetPlayerId),
+                rs.getLong("created_at")));
+          }
+
+          return entries;
+        }
+      }
+    }
+  }
+
+  public long getTotalBalance() throws SQLException {
+    try (Connection conn = dataSource.getConnection()) {
+      try (PreparedStatement stmt = conn.prepareStatement(
+          "SELECT COALESCE(SUM(balance), 0) AS total FROM bank_accounts")) {
+        try (ResultSet rs = stmt.executeQuery()) {
+          rs.next();
+          return rs.getLong("total");
+        }
+      }
+    }
+  }
+
   public void depositByPlayerId(UUID playerId, int amountToDeposit, LedgerEntryType type) throws SQLException {
     try (Connection conn = dataSource.getConnection()) {
       conn.setAutoCommit(false);

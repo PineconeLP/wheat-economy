@@ -14,6 +14,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.github.pineconelp.wheateconomy.bank.Bank;
+import io.github.pineconelp.wheateconomy.bank.BankHistory;
 import io.github.pineconelp.wheateconomy.bank.BankLeaderboard;
 import io.github.pineconelp.wheateconomy.bank.BankerLocationPolicy;
 import io.github.pineconelp.wheateconomy.bank.deposit.DepositAllHayBalesStrategy;
@@ -33,13 +34,16 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 public class BankCommand {
   private Bank bank;
+  private BankHistory bankHistory;
   private BankLeaderboard bankLeaderboard;
   private BankerLocationPolicy locationPolicy;
 
-  public BankCommand(Bank bank, BankLeaderboard bankLeaderboard, BankerLocationPolicy locationPolicy) {
+  public BankCommand(Bank bank, BankHistory bankHistory, BankLeaderboard bankLeaderboard,
+      BankerLocationPolicy locationPolicy) {
     super();
 
     this.bank = bank;
+    this.bankHistory = bankHistory;
     this.bankLeaderboard = bankLeaderboard;
     this.locationPolicy = locationPolicy;
   }
@@ -48,6 +52,8 @@ public class BankCommand {
     return Commands.literal("bank")
         .then(createLeaderboardCommand())
         .then(createBalanceCommand())
+        .then(createHistoryCommand())
+        .then(createTotalCommand())
         .then(createDepositCommand())
         .then(createWithdrawCommand())
         .then(createSendCommand())
@@ -55,6 +61,44 @@ public class BankCommand {
         .then(createSetCommand())
         .then(createAddCommand())
         .build();
+  }
+
+  private LiteralArgumentBuilder<CommandSourceStack> createHistoryCommand() {
+    return Commands.literal("history")
+        .requires(ctx -> ctx.getSender().hasPermission("wheateconomy.bank"))
+        .executes(ctx -> {
+          CommandSender sender = ctx.getSource().getSender();
+
+          if (!notifyNotPlayer(sender)) {
+            Player player = (Player) sender;
+            bankHistory.open(player, player.getUniqueId(), player.getName());
+          }
+
+          return Command.SINGLE_SUCCESS;
+        })
+        .then(Commands.argument("target", StringArgumentType.string())
+            .requires(ctx -> ctx.getSender().hasPermission("wheateconomy.bank.admin"))
+            .suggests(suggestOnlinePlayerNames())
+            .executes(ctx -> {
+              CommandSender sender = ctx.getSource().getSender();
+
+              if (!notifyNotPlayer(sender)) {
+                Player viewer = (Player) sender;
+                String targetName = ctx.getArgument("target", String.class);
+                bankHistory.open(viewer, Bukkit.getOfflinePlayer(targetName).getUniqueId(), targetName);
+              }
+
+              return Command.SINGLE_SUCCESS;
+            }));
+  }
+
+  private LiteralArgumentBuilder<CommandSourceStack> createTotalCommand() {
+    return Commands.literal("total")
+        .requires(ctx -> ctx.getSender().hasPermission("wheateconomy.bank"))
+        .executes(ctx -> {
+          bank.showTotalBalance(ctx.getSource().getSender());
+          return Command.SINGLE_SUCCESS;
+        });
   }
 
   private LiteralArgumentBuilder<CommandSourceStack> createLeaderboardCommand() {

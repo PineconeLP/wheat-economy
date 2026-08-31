@@ -42,6 +42,7 @@ dependencies {
     }
     implementation("com.zaxxer:HikariCP:5.1.0")
     implementation("org.xerial:sqlite-jdbc:3.46.1.3")
+    implementation("dev.triumphteam:triumph-gui:3.1.13")
 
     testImplementation("io.papermc.paper:paper-api:26.2.build.111-stable")
     testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.2:4.116.1")

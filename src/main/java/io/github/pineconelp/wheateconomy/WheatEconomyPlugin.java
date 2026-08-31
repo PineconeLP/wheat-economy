@@ -15,6 +15,7 @@ import com.sk89q.worldguard.protection.flags.StateFlag;
 import io.github.pineconelp.wheateconomy.api.WheatEconomyApi;
 import io.github.pineconelp.wheateconomy.api.WheatEconomyApiProvider;
 import io.github.pineconelp.wheateconomy.bank.AlwaysNearBankerPolicy;
+import io.github.pineconelp.wheateconomy.bank.BankHistory;
 import io.github.pineconelp.wheateconomy.bank.BankLeaderboard;
 import io.github.pineconelp.wheateconomy.bank.BankRepository;
 import io.github.pineconelp.wheateconomy.bank.Bank;
@@ -73,6 +74,7 @@ public class WheatEconomyPlugin extends JavaPlugin {
       Set<UUID> transactingPlayerIds = ConcurrentHashMap.newKeySet();
 
       Bank bank = new Bank(bankRepository, this, transactingPlayerIds);
+      BankHistory bankHistory = new BankHistory(bankRepository, this);
       BankLeaderboard bankLeaderboard = new BankLeaderboard(bankRepository, this);
 
       BankerLocationPolicy locationPolicy = worldGuardBankerRegion != null
@@ -124,7 +126,7 @@ public class WheatEconomyPlugin extends JavaPlugin {
       this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
         Commands commands = event.registrar();
 
-        commands.register(new BankCommand(bank, bankLeaderboard, locationPolicy).create(),
+        commands.register(new BankCommand(bank, bankHistory, bankLeaderboard, locationPolicy).create(),
             "Wheat economy bank commands");
         commands.register(new WheatCommand(wheatGrowthSimulator).create(), "Wheat growth admin commands");
       });

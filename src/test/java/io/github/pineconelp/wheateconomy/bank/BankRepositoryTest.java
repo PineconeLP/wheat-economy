@@ -43,4 +43,30 @@ class BankRepositoryTest extends EconomyTest {
     assertEquals(400, top.get(1).getBalance());
     assertEquals(300, top.get(2).getBalance());
   }
+
+  @Test
+  void getHistoryByPlayerId_returnsNewestEntriesUpToLimit() throws SQLException {
+    UUID playerId = UUID.randomUUID();
+    BankRepository repository = new BankRepository(testDataSource());
+
+    for (int i = 1; i <= 105; i++) {
+      repository.depositByPlayerId(playerId, i, LedgerEntryType.DEPOSIT);
+    }
+
+    List<BankLedgerEntry> history = repository.getHistoryByPlayerId(playerId, 100);
+
+    assertEquals(100, history.size());
+    assertEquals(105, history.get(0).balanceChange());
+    assertEquals(6, history.get(99).balanceChange());
+  }
+
+  @Test
+  void getTotalBalance_sumsEveryAccount() throws SQLException {
+    seedBalance(UUID.randomUUID(), 1_000);
+    seedBalance(UUID.randomUUID(), 2_500);
+
+    long total = new BankRepository(testDataSource()).getTotalBalance();
+
+    assertEquals(3_500, total);
+  }
 }
